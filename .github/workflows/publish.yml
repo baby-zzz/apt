@@ -1,0 +1,119 @@
+name: publish
+
+on:
+  schedule:
+    - cron: '47 */6 * * *'      # pulls new releases of ffmpeg-deb and nodejs-deb (they build at 01:17 and 01:41 UTC)
+  repository_dispatch:
+    types: [package-released]   # for a package repo that is later given a token to send it
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Publish even if no package changed'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    # No secrets: downloads, verifies and indexes (unsigned) public release assets.
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.cmp.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Collect and verify the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils xz-utils
+          scripts/collect.sh "$RUNNER_TEMP/site"
+      - name: Has anything changed?
+        id: cmp
+        env:
+          FORCE: ${{ inputs.force }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          . ./config.env
+          changed=true
+          if [ "$FORCE" != true ] && [ "$EVENT" != push ] && curl -fsS "$SITE_URL/manifest.txt" -o "$RUNNER_TEMP/published.txt" 2>/dev/null \
+             && cmp -s "$RUNNER_TEMP/published.txt" "$RUNNER_TEMP/site/manifest.txt"; then
+            changed=false; echo "Published pool is identical: nothing to do."
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.cmp.outputs.changed == 'true'
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    # The only job that reads APT_SIGNING_KEY, and only in the import step.
+    needs: collect
+    if: needs.collect.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: site
+      - name: Import the signing key
+        id: key
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"; mkdir -m 700 "$GNUPGHOME"
+          printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --import 2>/dev/null
+          fpr=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr"{print $10; exit}')
+          echo "fpr=$fpr" >> "$GITHUB_OUTPUT"
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+      - name: Build the index and sign it
+        env:
+          SIGN_FPR: ${{ steps.key.outputs.fpr }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils xz-utils
+          scripts/index.sh "$PWD/site"
+          # the published public key must be the signing key
+          gpg --show-keys --with-colons site/baby-zzz-apt.gpg | awk -F: '$1=="fpr"{print $10; exit}' | grep -qx "$SIGN_FPR"
+          # verify what we signed
+          gpg --batch --verify site/dists/stable/InRelease
+          gpg --batch --verify site/dists/stable/Release.gpg site/dists/stable/Release
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/gnupg"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+
+  deploy:
+    needs: sign
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
