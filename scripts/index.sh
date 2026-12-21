@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # index.sh <site-dir>: <site-dir> holds pool/ (from collect.sh). Generates dists/stable (Packages, Release) and, when
-# SIGN_FPR is set (a key in the current GNUPGHOME), InRelease and Release.gpg. Copies the static files of site/.
+# SIGN_FPR is set (a key in the current GNUPGHOME), InRelease and Release.gpg. Copies the static files of static/.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 site="$1"; cd "$site"
@@ -25,5 +25,5 @@ if [ -n "${SIGN_FPR:-}" ]; then
   gpg --batch --yes --pinentry-mode loopback --passphrase '' -u "$SIGN_FPR" --clearsign -o "dists/$suite/InRelease" "dists/$suite/Release"
   gpg --batch --yes --pinentry-mode loopback --passphrase '' -u "$SIGN_FPR" --armor --detach-sign -o "dists/$suite/Release.gpg" "dists/$suite/Release"
 fi
-cp "$root"/site/* "$site"/
+cp "$root"/static/* "$site"/
 touch "$site/.nojekyll"
