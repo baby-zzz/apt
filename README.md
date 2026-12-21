@@ -6,6 +6,7 @@ Signed APT repository for the packages Baby Zzz's servers run, served by GitHub 
 |---|---|---|
 | `nodejs` | https://github.com/baby-zzz/nodejs-deb | official Node.js 22.x binaries (npm, npx, corepack), signature-verified |
 | `ffmpeg-babyzzz` | https://github.com/baby-zzz/ffmpeg-deb | minimal static LGPL ffmpeg/ffprobe built from signature-verified source (`Provides/Conflicts/Replaces: ffmpeg`) |
+| `keycloak` | https://github.com/baby-zzz/keycloak-deb | official Keycloak 26.8.x release (`Architecture: all`, installs `/opt/keycloak`, never builds or starts Keycloak; **hold it back from unattended upgrades**, see that repository's README; only the newest 2 versions are in the pool) |
 
 Suite `stable`, component `main`, architectures `amd64` and `arm64`. Older versions stay in the pool (the newest 4 releases of each package), so a host can downgrade with `apt-get install nodejs=<version>`.
 
@@ -58,7 +59,7 @@ Then `apt-get update && apt-get install nodejs ffmpeg-babyzzz`.
 
 ## How it is built
 
-- The two package repositories check upstream daily (ffmpeg.org releases at 01:17 UTC, nodejs.org at 01:41 UTC), verify the upstream signature with a key pinned in the repository, build and test the packages, and publish a GitHub release with the `.deb` files and `SHA256SUMS`. They hold no secrets.
+- The package repositories check upstream daily (ffmpeg.org releases at 01:17 UTC, nodejs.org at 01:41 UTC), verify the upstream signature with a key pinned in the repository, build and test the packages, and publish a GitHub release with the `.deb` files and `SHA256SUMS`. They hold no secrets.
 - Workflow `publish` here (every 6 hours, on a push to main, on `repository_dispatch` `package-released`, or by hand) downloads the newest releases, **checks every `.deb` against the release's `SHA256SUMS`** (and its package name and architecture), compares the result with the published `manifest.txt` and, only if it changed, builds the index with `apt-ftparchive`, signs `InRelease` and `Release.gpg` and deploys Pages. Three jobs: `collect` (no secrets), `sign` (the only job that sees the Actions secret `APT_SIGNING_KEY`, only in the key-import step) and `deploy` (Pages). All actions are pinned to commit SHAs.
 - A package repo cannot start this workflow with the default token; the 6-hourly schedule is the trigger. To make it immediate, the package repos would need a fine-grained token (Contents: write on this repository) to send `repository_dispatch`; not set up.
 

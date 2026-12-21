@@ -18,7 +18,7 @@ apt-ftparchive \
   -o APT::FTPArchive::Release::Codename="$suite" \
   -o APT::FTPArchive::Release::Architectures="$archs" \
   -o APT::FTPArchive::Release::Components="$comp" \
-  -o APT::FTPArchive::Release::Description="Baby Zzz's packages: ffmpeg-babyzzz and nodejs" \
+  -o APT::FTPArchive::Release::Description="Baby Zzz's packages: ffmpeg-babyzzz, nodejs and keycloak" \
   release "dists/$suite" > "dists/$suite/Release.new"
 mv "dists/$suite/Release.new" "dists/$suite/Release"
 if [ -n "${SIGN_FPR:-}" ]; then

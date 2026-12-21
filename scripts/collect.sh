@@ -7,7 +7,9 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 . "$root/config.env"
 out="$1"; mkdir -p "$out/pool/main" "$out/dl"; out=$(cd "$out" && pwd)
 for repo in $SOURCES; do
-  tags=$(gh api "repos/$repo/releases?per_page=$KEEP_RELEASES" --jq '.[]|select(.draft==false and .prerelease==false)|.tag_name')
+  keep=$KEEP_RELEASES
+  for o in ${KEEP_OVERRIDES:-}; do [ "${o%%=*}" = "$repo" ] && keep=${o##*=}; done
+  tags=$(gh api "repos/$repo/releases?per_page=$keep" --jq '.[]|select(.draft==false and .prerelease==false)|.tag_name')
   [ -n "$tags" ] || { echo "no releases in $repo" >&2; exit 1; }
   for tag in $tags; do
     d="$out/dl/$repo/$tag"; mkdir -p "$d"
@@ -22,7 +24,7 @@ for repo in $SOURCES; do
       [ "$want" = "$have" ] || { echo "sha256 mismatch for $n in $repo $tag" >&2; exit 1; }
       pkg=$(dpkg-deb -f "$f" Package); arch=$(dpkg-deb -f "$f" Architecture)
       case " $ALLOWED_PACKAGES " in *" $pkg "*) ;; *) echo "unexpected package $pkg in $n" >&2; exit 1;; esac
-      case "$arch" in amd64|arm64) ;; *) echo "unexpected architecture $arch in $n" >&2; exit 1;; esac
+      case "$arch" in amd64|arm64|all) ;; *) echo "unexpected architecture $arch in $n" >&2; exit 1;; esac
       dest="$out/pool/main/${pkg:0:1}/$pkg"; mkdir -p "$dest"; cp "$f" "$dest/$n"
       echo "ok  $repo $tag $n"
     done
