@@ -9,7 +9,7 @@ Signed APT repository for the packages Baby Zzz's servers run, served by GitHub 
 | `keycloak` | https://github.com/baby-zzz/keycloak-deb | official Keycloak 26.8.x release (`Architecture: all`, installs `/opt/keycloak`, never builds or starts Keycloak; **hold it back from unattended upgrades**, see that repository's README; only the newest 2 versions are in the pool) |
 | `prometheus` | https://github.com/baby-zzz/prometheus-deb | official Prometheus 3.13.x (LTS) binaries, `amd64` and `arm64`, checksum and GitHub release attestation verified; restarts a running Prometheus on upgrade (only the newest 2 versions are in the pool) |
 
-Suite `stable`, component `main`, architectures `amd64` and `arm64`. Older versions stay in the pool (the newest 4 releases of each package), so a host can downgrade with `apt-get install nodejs=<version>`.
+Suite `stable`, component `main`, architectures `amd64` and `arm64`. Older versions stay in the pool (the newest 4 releases of ffmpeg-babyzzz, the newest 2 of the others), so a host can downgrade with `apt-get install nodejs=<version>`.
 
 ## Signing key
 
