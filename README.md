@@ -7,6 +7,7 @@ Signed APT repository for the packages Baby Zzz's servers run, served by GitHub 
 | `nodejs` | https://github.com/baby-zzz/nodejs-deb | official Node.js 22.x binaries (npm, npx, corepack), signature-verified |
 | `ffmpeg-babyzzz` | https://github.com/baby-zzz/ffmpeg-deb | minimal static LGPL ffmpeg/ffprobe built from signature-verified source (`Provides/Conflicts/Replaces: ffmpeg`) |
 | `keycloak` | https://github.com/baby-zzz/keycloak-deb | official Keycloak 26.8.x release (`Architecture: all`, installs `/opt/keycloak`, never builds or starts Keycloak; **hold it back from unattended upgrades**, see that repository's README; only the newest 2 versions are in the pool) |
+| `prometheus` | https://github.com/baby-zzz/prometheus-deb | official Prometheus 3.13.x (LTS) binaries, `arm64` only, checksum and GitHub release attestation verified; restarts a running Prometheus on upgrade (only the newest 2 versions are in the pool) |
 
 Suite `stable`, component `main`, architectures `amd64` and `arm64`. Older versions stay in the pool (the newest 4 releases of each package), so a host can downgrade with `apt-get install nodejs=<version>`.
 
@@ -55,7 +56,7 @@ For unattended-upgrades (`Allowed-Origins`; only if the owner decides these pack
 "origin=baby-zzz-apt,codename=stable";
 ```
 
-Then `apt-get update && apt-get install nodejs ffmpeg-babyzzz`.
+Then `apt-get update && apt-get install nodejs ffmpeg-babyzzz`. On a host that runs Prometheus, add `prometheus` to the first stanza's `Package:` line; without that it is refused like every other package of this repository.
 
 ## How it is built
 
@@ -66,5 +67,6 @@ Then `apt-get update && apt-get install nodejs ffmpeg-babyzzz`.
 ## Licences
 
 - ffmpeg-babyzzz: FFmpeg built **without** `--enable-gpl` and `--enable-nonfree`: **LGPL 2.1 or later**, statically linked with zlib and glibc. The corresponding source (the verified upstream tarball and its `.asc`) is attached to every release of https://github.com/baby-zzz/ffmpeg-deb, e.g. https://github.com/baby-zzz/ffmpeg-deb/releases, and is on https://ffmpeg.org/releases/. The build script is in that repository.
+- prometheus: **Apache License 2.0** (`/usr/share/doc/prometheus/copyright`); source https://github.com/prometheus/prometheus.
 - nodejs: **MIT** (bundled components under their own licences, see `/usr/share/doc/nodejs/copyright`); source https://github.com/nodejs/node.
 - The scripts in these repositories: MIT.
