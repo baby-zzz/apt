@@ -1,16 +1,10 @@
 #!/usr/bin/env bash
-# index.sh <site-dir>: <site-dir> holds pool/ (from collect.sh). Generates dists/stable (Packages, Release) and, when
+# index.sh <site-dir>: <site-dir> holds pool/ and the Packages files (from packages.sh). Generates dists/stable/Release and, when
 # SIGN_FPR is set (a key in the current GNUPGHOME), InRelease and Release.gpg. Copies the static files of static/.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 site="$1"; cd "$site"
 suite=stable; comp=main; archs="amd64 arm64"
-for a in $archs; do
-  mkdir -p "dists/$suite/$comp/binary-$a"
-  apt-ftparchive --arch "$a" packages pool > "dists/$suite/$comp/binary-$a/Packages"
-  gzip -9nk "dists/$suite/$comp/binary-$a/Packages"
-  xz -9ek "dists/$suite/$comp/binary-$a/Packages"
-done
 apt-ftparchive \
   -o APT::FTPArchive::Release::Origin="baby-zzz-apt" \
   -o APT::FTPArchive::Release::Label="Baby Zzz APT" \
