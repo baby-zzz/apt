@@ -2,6 +2,8 @@
 
 Signed APT repository for the packages Baby Zzz's servers run, served at **https://apt.babyzzz.app/**.
 
+Made by [Baby Zzz's](https://babyzzz.app), a baby monitor app. Why we package these ourselves: [Security fixes, straight from the source](https://babyzzz.app/blog/security-fixes-from-the-source).
+
 | Package | From | What |
 |---|---|---|
 | `nodejs` | https://github.com/baby-zzz/nodejs-deb | official Node.js 22.x binaries (npm, npx, corepack), signature-verified |
